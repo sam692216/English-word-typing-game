@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>歡樂英語島 - 國小英語趣味學習樂園</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="歡樂英語島是一個專為國小學童設計的卡通風格英語單字與句型學習網頁遊戲。透過重複練習、即時發音、經驗值與鑽石獎勵機制，幫助孩子在遊戲中輕鬆學會常用英語！">
+  <meta name="keywords" content="國小英語, 英語遊戲, 英文單字, 兒童英語, Duolingo style, 英語發音, 英文句型">
+  
+  <!-- Google Playful Rounded Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@300..700&display=swap" rel="stylesheet">
+  
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Global Header (Stats Bar) -->
+  <header class="global-header" id="global-header">
+    <div class="header-container">
+      <div class="logo-area" id="logo-home">
+        <span class="logo-emoji">🏝️</span>
+        <h1 class="logo-title">歡樂英語島</h1>
+      </div>
+      
+      <!-- User stats display -->
+      <div class="stats-group">
+        <div class="stat-item streak" title="每日連續練習天數" id="stat-streak">
+          <span class="stat-icon">🔥</span>
+          <span class="stat-val" id="streak-val">0</span>
+        </div>
+        <div class="stat-item xp" title="累積經驗值" id="stat-xp">
+          <span class="stat-icon">⚡</span>
+          <span class="stat-val" id="xp-val">0</span>
+        </div>
+        <div class="stat-item gems" title="獲得的鑽石" id="stat-gems">
+          <span class="stat-icon">💎</span>
+          <span class="stat-val" id="gems-val">0</span>
+        </div>
+      </div>
+      
+      <!-- Settings gear -->
+      <button class="settings-btn" id="settings-trigger" aria-label="打開設定">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Screen 1: Dashboard Map (Main Navigation) -->
+  <main class="app-screen active" id="screen-dashboard">
+    <div class="dashboard-banner">
+      <!-- Cartoon Mascot welcoming -->
+      <div class="mascot-box">
+        <div class="mascot" id="mascot-home">
+          <div class="mascot-body">
+            <div class="mascot-eyes">
+              <div class="mascot-eye left"><div class="pupil"></div></div>
+              <div class="mascot-eye right"><div class="pupil"></div></div>
+            </div>
+            <div class="mascot-beak"></div>
+            <div class="mascot-wings">
+              <div class="mascot-wing left"></div>
+              <div class="mascot-wing right"></div>
+            </div>
+          </div>
+          <div class="mascot-feet">
+            <div class="mascot-foot left"></div>
+            <div class="mascot-foot right"></div>
+          </div>
+        </div>
+        <div class="mascot-bubble">
+          <p id="mascot-msg-home">哈囉！我是英語小精靈「波波」，今天想挑戰哪一個英語主題呢？點擊關卡開始吧！</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- The Learning Map Path -->
+    <div class="map-container">
+      <div class="map-path-svg-container">
+        <!-- SVG connecting line will render here dynamically or stylized with CSS -->
+        <div class="map-line"></div>
+      </div>
+      
+      <div class="map-nodes" id="map-nodes-container">
+        <!-- Circular Level Nodes will be injected here by Javascript -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Screen 2: Level Detail Dialog / Modal -->
+  <div class="modal-overlay" id="modal-level-details">
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close-btn" aria-label="關閉視窗">&times;</button>
+      
+      <div class="modal-header">
+        <span class="level-badge" id="modal-level-badge">LEVEL 1</span>
+        <h2 class="modal-title" id="modal-level-title">主題名稱</h2>
+        <p class="modal-subtitle" id="modal-level-subtitle">學習重點簡介</p>
+      </div>
+      
+      <div class="modal-body">
+        <h3 class="preview-section-title">✨ 本關單字與句子搶先看（點擊可發音）：</h3>
+        <div class="vocab-preview-grid" id="modal-vocab-list">
+          <!-- Vocab cards injected here -->
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn-mode btn-practice" id="btn-start-practice">
+          <span class="btn-icon">🔁</span>
+          <div class="btn-label">
+            <strong>重複複習模式</strong>
+            <span>練習發音與單字 (獎勵較少)</span>
+          </div>
+        </button>
+        <button class="btn-mode btn-challenge" id="btn-start-challenge">
+          <span class="btn-icon">🏆</span>
+          <div class="btn-label">
+            <strong>進階挑戰模式</strong>
+            <span>考驗學習成果 (解鎖下一關)</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Active Lesson View (The Quiz Workspace) -->
+  <div class="app-screen" id="screen-lesson">
+    <!-- Lesson Header -->
+    <div class="lesson-header">
+      <button class="btn-quit-lesson" id="btn-quit-lesson" aria-label="離開練習">&times;</button>
+      
+      <!-- Progress Bar -->
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="lesson-progress-fill"></div>
+      </div>
+      
+      <!-- Hearts Container -->
+      <div class="hearts-container" id="hearts-display">
+        <span class="heart-icon">❤️</span>
+        <span class="heart-icon">❤️</span>
+        <span class="heart-icon">❤️</span>
+      </div>
+    </div>
+
+    <!-- Quiz Core Area -->
+    <div class="lesson-content">
+      <!-- Mascot showing hint/instruction -->
+      <div class="question-instruction-block">
+        <div class="mascot mini" id="mascot-quiz">
+          <div class="mascot-body">
+            <div class="mascot-eyes">
+              <div class="mascot-eye left"><div class="pupil"></div></div>
+              <div class="mascot-eye right"><div class="pupil"></div></div>
+            </div>
+            <div class="mascot-beak"></div>
+          </div>
+        </div>
+        <div class="question-bubble">
+          <p id="question-instruction-text">聽聽看，哪一個是「蘋果」呢？</p>
+        </div>
+      </div>
+
+      <!-- Question Audio button (if listening question) -->
+      <div class="audio-prompt-container" id="audio-prompt-box">
+        <button class="btn-audio-prompt" id="btn-audio-prompt" aria-label="播放發音">
+          <span class="audio-icon">🔊</span>
+          <span class="audio-text">點我發音</span>
+        </button>
+      </div>
+
+      <!-- Target Text (for translations / spelling) -->
+      <div class="target-text-container" id="target-text-container">
+        <h2 class="target-text" id="target-text-display">apple</h2>
+      </div>
+
+      <!-- Dynamic Question View Container -->
+      <div class="question-workspace" id="question-workspace">
+        
+        <!-- Type A: Card Option Grid (Multiple Choice) -->
+        <div class="workspace-grid active" id="workspace-mc">
+          <!-- Option cards containing: Emoji/Image, English word, keyboard hint -->
+        </div>
+
+        <!-- Type B: Sentence Word Bank Assembly -->
+        <div class="workspace-assembly" id="workspace-spelling">
+          <!-- Slots for assembled words -->
+          <div class="assembly-slots" id="spelling-slots">
+            <!-- Drop slots here -->
+          </div>
+          <!-- Word pool to pick from -->
+          <div class="word-pool" id="spelling-word-pool">
+            <!-- Assembling buttons -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Action Drawer (Feedback & Check button) -->
+    <div class="bottom-drawer" id="feedback-drawer">
+      <div class="drawer-content">
+        <!-- Message status (Correct/Incorrect) -->
+        <div class="feedback-status" id="feedback-status-box">
+          <span class="status-emoji" id="feedback-emoji">✅</span>
+          <div class="status-text-group">
+            <h4 class="status-title" id="feedback-title">做得好！</h4>
+            <p class="status-desc" id="feedback-desc">答對了！</p>
+          </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="drawer-action">
+          <button class="btn-action-check" id="btn-action-check" disabled>檢查答案</button>
+          <button class="btn-action-continue hide" id="btn-action-continue">繼續</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Rewards / Celebrate Screen -->
+  <div class="app-screen" id="screen-rewards">
+    <!-- Confetti particles overlay -->
+    <div class="confetti-overlay" id="confetti-container"></div>
+
+    <div class="rewards-card">
+      <div class="celebrate-mascot">
+        <div class="mascot large animate-victory" id="mascot-rewards">
+          <div class="mascot-body">
+            <div class="mascot-eyes">
+              <div class="mascot-eye left happy"><div class="pupil"></div></div>
+              <div class="mascot-eye right happy"><div class="pupil"></div></div>
+            </div>
+            <div class="mascot-beak"></div>
+            <div class="mascot-wings">
+              <div class="mascot-wing left"></div>
+              <div class="mascot-wing right"></div>
+            </div>
+          </div>
+          <div class="mascot-feet">
+            <div class="mascot-foot left"></div>
+            <div class="mascot-foot right"></div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="rewards-title" id="rewards-main-title">太棒了！完成挑戰！</h2>
+      <p class="rewards-subtitle" id="rewards-sub-title">你做得非常好，繼續保持！</p>
+
+      <div class="reward-items-container">
+        <!-- XP Reward Card -->
+        <div class="reward-item-card card-xp">
+          <div class="reward-card-icon">⚡</div>
+          <div class="reward-card-val" id="reward-xp-val">+10</div>
+          <div class="reward-card-label">經驗值 XP</div>
+        </div>
+        <!-- Gems Reward Card -->
+        <div class="reward-item-card card-gems">
+          <div class="reward-card-icon">💎</div>
+          <div class="reward-card-val" id="reward-gems-val">+2</div>
+          <div class="reward-card-label">獲得鑽石</div>
+        </div>
+      </div>
+
+      <!-- Action Button -->
+      <button class="btn-rewards-done" id="btn-rewards-done">回到學習地圖</button>
+    </div>
+  </div>
+
+  <!-- Global Settings Dialog -->
+  <div class="modal-overlay" id="modal-settings">
+    <div class="modal-card mini">
+      <button class="modal-close" id="settings-close-btn" aria-label="關閉設定">&times;</button>
+      
+      <div class="modal-header">
+        <h2>遊戲設定 ⚙️</h2>
+      </div>
+      
+      <div class="modal-body settings-body">
+        <div class="setting-row">
+          <label for="setting-voice-speed">🗣️ 語音發音速度：</label>
+          <select id="setting-voice-speed" class="select-styled">
+            <option value="0.7">較慢 (適合練習)</option>
+            <option value="0.9" selected>正常語速</option>
+            <option value="1.1">較快</option>
+          </select>
+        </div>
+        
+        <div class="setting-row">
+          <label for="setting-sound-volume">🔊 音效音量：</label>
+          <input type="range" id="setting-sound-volume" min="0" max="1" step="0.1" value="0.7">
+        </div>
+
+        <hr class="settings-divider">
+
+        <div class="setting-row danger-zone">
+          <p>⚠️ 想重新挑戰嗎？此操作會清除所有紀錄：</p>
+          <button class="btn-danger" id="btn-reset-data">清除紀錄並重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio element placeholder for TTS fallback or sound synth init trigger -->
+  <div class="audio-trigger" style="display:none;" id="audio-init-prompt"></div>
+
+  <!-- Main Game Javascript -->
+  <script src="main.js"></script>
+</body>
+</html>
