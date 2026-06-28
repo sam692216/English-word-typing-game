@@ -224,8 +224,9 @@ let activeSession = {
   isAnswerChecked: false
 };
 
-// 音量設定
+// 音量與靜音設定
 let volumeLevel = 0.7;
+let isMuted = localStorage.getItem('happy_island_muted') === 'true';
 
 // ==========================================
 // 3. 音效合成引擎 (Web Audio Synth)
@@ -243,6 +244,7 @@ function initAudioContext() {
 
 // 播放短按鈕音效 (Pop)
 function playPopSound() {
+  if (isMuted) return;
   try {
     initAudioContext();
     if (!audioCtx) return;
@@ -268,6 +270,7 @@ function playPopSound() {
 
 // 播放答對音效 (Chime - C5 to E5)
 function playCorrectSound() {
+  if (isMuted) return;
   try {
     initAudioContext();
     if (!audioCtx) return;
@@ -301,6 +304,7 @@ function playCorrectSound() {
 
 // 播放答錯音效 (Buzz)
 function playIncorrectSound() {
+  if (isMuted) return;
   try {
     initAudioContext();
     if (!audioCtx) return;
@@ -327,6 +331,7 @@ function playIncorrectSound() {
 
 // 播放星光升級音效 (Arpeggio)
 function playVictorySound() {
+  if (isMuted) return;
   try {
     initAudioContext();
     if (!audioCtx) return;
@@ -356,6 +361,7 @@ function playVictorySound() {
 // 4. 語音合成引擎 (Web Speech Synthesis TTS)
 // ==========================================
 function speakEnglish(text) {
+  if (isMuted) return;
   if (!window.speechSynthesis) {
     console.warn("此瀏覽器不支援 Speech Synthesis API");
     return;
@@ -1192,9 +1198,924 @@ function setMascotState(area, emotion) {
       eye.classList.add('happy');
     } else if (emotion === 'sad') {
       eye.classList.add('sad');
-      // 可以藉由 CSS 做流汗或流淚特效，這裡藉由加類別
     }
   });
+}
+
+// ==========================================
+// 12.5. 英文打字射擊遊戲引擎 (Typing Shooter Engine)
+// ==========================================
+
+const typingVocabulary = {
+  2: [
+    { word: "in", translation: "在...裡" },
+    { word: "on", translation: "在...上" },
+    { word: "at", translation: "在...點" },
+    { word: "to", translation: "往, 到" },
+    { word: "go", translation: "去, 走" },
+    { word: "he", translation: "他" },
+    { word: "me", translation: "我" },
+    { word: "my", translation: "我的" },
+    { word: "we", translation: "我們" },
+    { word: "up", translation: "向上" },
+    { word: "am", translation: "是(配合I)" },
+    { word: "an", translation: "一個" },
+    { word: "it", translation: "它" },
+    { word: "is", translation: "是" },
+    { word: "no", translation: "不" },
+    { word: "do", translation: "做" },
+    { word: "by", translation: "藉由" }
+  ],
+  3: [
+    { word: "dog", translation: "狗", emoji: "🐶" },
+    { word: "cat", translation: "貓", emoji: "🐱" },
+    { word: "pig", translation: "豬", emoji: "🐷" },
+    { word: "fox", translation: "狐狸", emoji: "🦊" },
+    { word: "cow", translation: "母牛", emoji: "🐮" },
+    { word: "hen", translation: "母雞", emoji: "🐔" },
+    { word: "owl", translation: "貓頭鷹", emoji: "🦉" },
+    { word: "bat", translation: "蝙蝠", emoji: "🦇" },
+    { word: "ant", translation: "螞蟻", emoji: "🐜" },
+    { word: "bee", translation: "蜜蜂", emoji: "🐝" },
+    { word: "sun", translation: "太陽", emoji: "☀️" },
+    { word: "boy", translation: "男孩", emoji: "👦" },
+    { word: "red", translation: "紅色", emoji: "🔴" },
+    { word: "sad", translation: "傷心", emoji: "😢" },
+    { word: "bad", translation: "壞的", emoji: "👎" },
+    { word: "big", translation: "大的", emoji: "🐘" },
+    { word: "bus", translation: "公車", emoji: "🚌" },
+    { word: "pen", translation: "筆", emoji: "✏️" },
+    { word: "cup", translation: "杯子", emoji: "🥛" },
+    { word: "bag", translation: "書包", emoji: "🎒" },
+    { word: "key", translation: "鑰匙", emoji: "🔑" },
+    { word: "map", translation: "地圖", emoji: "🗺️" },
+    { word: "car", translation: "汽車", emoji: "🚗" },
+    { word: "toy", translation: "玩具", emoji: "🧸" },
+    { word: "box", translation: "盒子", emoji: "📦" },
+    { word: "run", translation: "跑", emoji: "🏃" },
+    { word: "fly", translation: "飛", emoji: "✈️" },
+    { word: "egg", translation: "蛋", emoji: "🥚" },
+    { word: "tea", translation: "茶", emoji: "🍵" }
+  ],
+  4: [
+    { word: "bird", translation: "鳥", emoji: "🐦" },
+    { word: "lion", translation: "獅子", emoji: "🦁" },
+    { word: "frog", translation: "青蛙", emoji: "🐸" },
+    { word: "fish", translation: "魚", emoji: "🐟" },
+    { word: "duck", translation: "鴨子", emoji: "🦆" },
+    { word: "bear", translation: "熊", emoji: "🐻" },
+    { word: "deer", translation: "鹿", emoji: "🦌" },
+    { word: "goat", translation: "山羊", emoji: "🐐" },
+    { word: "blue", translation: "藍色", emoji: "🔵" },
+    { word: "pink", translation: "粉紅", emoji: "🌸" },
+    { word: "book", translation: "書本", emoji: "📖" },
+    { word: "desk", translation: "書桌", emoji: "🪑" },
+    { word: "milk", translation: "牛奶", emoji: "🥛" },
+    { word: "cake", translation: "蛋糕", emoji: "🍰" },
+    { word: "pear", translation: "梨子", emoji: "🍐" },
+    { word: "star", translation: "星星", emoji: "⭐" },
+    { word: "wind", translation: "風", emoji: "💨" },
+    { word: "snow", translation: "雪", emoji: "❄️" },
+    { word: "cold", translation: "冷", emoji: "🥶" },
+    { word: "warm", translation: "溫暖", emoji: "☀️" },
+    { word: "cook", translation: "煮飯", emoji: "🍳" },
+    { word: "sing", translation: "唱歌", emoji: "🎤" },
+    { word: "swim", translation: "游泳", emoji: "🏊" },
+    { word: "walk", translation: "走路", emoji: "🚶" },
+    { word: "jump", translation: "跳", emoji: "🦘" }
+  ],
+  5: [
+    { word: "green", translation: "綠色", emoji: "🟢" },
+    { word: "black", translation: "黑色", emoji: "⬛" },
+    { word: "white", translation: "白色", emoji: "⬜" },
+    { word: "apple", translation: "蘋果", emoji: "🍎" },
+    { word: "bread", translation: "麵包", emoji: "🍞" },
+    { word: "clock", translation: "時鐘", emoji: "⏰" },
+    { word: "chair", translation: "椅子", emoji: "🪑" },
+    { word: "table", translation: "桌子", emoji: "🟫" },
+    { word: "train", translation: "火車", emoji: "🚂" },
+    { word: "plane", translation: "飛機", emoji: "✈️" },
+    { word: "happy", translation: "快樂", emoji: "😊" },
+    { word: "sunny", translation: "晴天", emoji: "☀️" },
+    { word: "rainy", translation: "雨天", emoji: "🌧️" },
+    { word: "windy", translation: "風大", emoji: "💨" },
+    { word: "cloudy", translation: "多雲", emoji: "☁️" },
+    { word: "water", translation: "水", emoji: "💧" },
+    { word: "juice", translation: "果汁", emoji: "🍹" },
+    { word: "grape", translation: "葡萄", emoji: "🍇" },
+    { word: "lemon", translation: "檸檬", emoji: "🍋" }
+  ],
+  6: [
+    { word: "banana", translation: "香蕉", emoji: "🍌" },
+    { word: "orange", translation: "橘子", emoji: "🍊" },
+    { word: "rabbit", translation: "兔子", emoji: "🐰" },
+    { word: "monkey", translation: "猴子", emoji: "🐒" },
+    { word: "turtle", translation: "烏龜", emoji: "🐢" },
+    { word: "spider", translation: "蜘蛛", emoji: "🕷️" },
+    { word: "school", translation: "學校", emoji: "🏫" },
+    { word: "pencil", translation: "鉛筆", emoji: "✏️" },
+    { word: "eraser", translation: "橡皮擦", emoji: "🧽" },
+    { word: "flower", translation: "花朵", emoji: "🌸" },
+    { word: "yellow", translation: "黃色", emoji: "🟡" }
+  ]
+};
+
+let typingEngineState = {
+  active: false,
+  canvas: null,
+  ctx: null,
+  score: 0,
+  highScore: 0,
+  hearts: 10,
+  difficulty: 'easy',
+  level: 1,
+  words: [],
+  lastSpawnTime: 0,
+  spawnInterval: 2800,
+  typedInput: '',
+  lockedWord: null,
+  lasers: [],
+  particles: [],
+  lastFrameTime: 0,
+  animationFrameId: null,
+  clouds: [],
+  boboRotation: 0,
+  boboTargetRotation: 0
+};
+
+// 初始化雲朵
+function initTypingClouds() {
+  typingEngineState.clouds = [];
+  for (let i = 0; i < 4; i++) {
+    typingEngineState.clouds.push({
+      x: Math.random() * 800,
+      y: 30 + Math.random() * 100,
+      speed: 0.1 + Math.random() * 0.2,
+      size: 30 + Math.random() * 30
+    });
+  }
+}
+
+// 取得適當字數的單字
+function getRandomTypingWord() {
+  let pool = [];
+  const score = typingEngineState.score;
+  const diff = typingEngineState.difficulty;
+  
+  if (diff === 'easy') {
+    if (score < 80) {
+      pool = [...typingVocabulary[2], ...typingVocabulary[3]];
+    } else if (score < 180) {
+      pool = [...typingVocabulary[3], ...typingVocabulary[4]];
+    } else {
+      pool = [...typingVocabulary[4], ...typingVocabulary[5]];
+    }
+  } else if (diff === 'normal') {
+    if (score < 100) {
+      pool = [...typingVocabulary[3], ...typingVocabulary[4]];
+    } else if (score < 250) {
+      pool = [...typingVocabulary[4], ...typingVocabulary[5]];
+    } else {
+      pool = [...typingVocabulary[5], ...typingVocabulary[6]];
+    }
+  } else {
+    if (score < 120) {
+      pool = [...typingVocabulary[4], ...typingVocabulary[5]];
+    } else {
+      pool = [...typingVocabulary[5], ...typingVocabulary[6]];
+    }
+  }
+  
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  return { ...item, typedLength: 0 };
+}
+
+// 生成一個單字
+function spawnTypingWord() {
+  const wordData = getRandomTypingWord();
+  const exists = typingEngineState.words.some(w => w.word === wordData.word);
+  if (exists && Math.random() > 0.3) return;
+
+  const canvasWidth = 800;
+  const margin = 100;
+  const x = margin + Math.random() * (canvasWidth - margin * 2);
+  const y = -30;
+  
+  let baseSpeed = 0.5;
+  if (typingEngineState.difficulty === 'normal') baseSpeed = 0.8;
+  if (typingEngineState.difficulty === 'hard') baseSpeed = 1.1;
+  
+  const speedScale = baseSpeed + (typingEngineState.level - 1) * 0.12 + (typingEngineState.score * 0.001);
+  const speed = speedScale * (0.85 + Math.random() * 0.3);
+  
+  typingEngineState.words.push({
+    word: wordData.word,
+    translation: wordData.translation,
+    emoji: wordData.emoji || '',
+    x: x,
+    y: y,
+    speed: speed,
+    typedLength: 0,
+    width: 140,
+    height: 50
+  });
+  
+  typingEngineState.lastSpawnTime = performance.now();
+}
+
+// 播放雷射音效
+function playLaserShootSound() {
+  if (isMuted) return;
+  try {
+    initAudioContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc.type = 'sawtooth';
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(1000, now);
+    osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
+    
+    gain.gain.setValueAtTime(volumeLevel * 0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } catch(e) {}
+}
+
+// 播放升級音效
+function playLevelUpChime() {
+  if (isMuted) return;
+  try {
+    initAudioContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      gain.gain.setValueAtTime(volumeLevel * 0.18, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.25);
+      
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.25);
+    });
+  } catch(e) {}
+}
+
+// 開始打字射擊遊戲
+function startTypingGame(difficulty) {
+  typingEngineState.active = true;
+  typingEngineState.difficulty = difficulty;
+  typingEngineState.score = 0;
+  typingEngineState.level = 1;
+  typingEngineState.hearts = 10;
+  typingEngineState.words = [];
+  typingEngineState.lasers = [];
+  typingEngineState.particles = [];
+  typingEngineState.lockedWord = null;
+  typingEngineState.typedInput = '';
+  typingEngineState.lastSpawnTime = performance.now();
+  typingEngineState.lastFrameTime = performance.now();
+  
+  if (difficulty === 'easy') {
+    typingEngineState.spawnInterval = 3000;
+  } else if (difficulty === 'normal') {
+    typingEngineState.spawnInterval = 2500;
+  } else {
+    typingEngineState.spawnInterval = 2000;
+  }
+  
+  const savedHigh = localStorage.getItem(`happy_island_typing_high_${difficulty}`);
+  typingEngineState.highScore = savedHigh ? parseInt(savedHigh) : 0;
+  
+  document.getElementById('game-lobby-view').classList.add('hide');
+  document.getElementById('game-over-view').classList.add('hide');
+  document.getElementById('game-play-header').classList.remove('hide');
+  document.getElementById('game-canvas-container').classList.remove('hide');
+  
+  document.getElementById('game-score-val').innerText = typingEngineState.score;
+  document.getElementById('game-difficulty-val').innerText = `Lv.${typingEngineState.level}`;
+  renderGameHeartsUI();
+  updateTypingProgressOverlay();
+  checkMobileKeyboardVisibility();
+  
+  typingEngineState.canvas = document.getElementById('typing-game-canvas');
+  typingEngineState.ctx = typingEngineState.canvas.getContext('2d');
+  
+  initTypingClouds();
+  
+  speakEnglish("Let's play!");
+  startBGM();
+  
+  if (typingEngineState.animationFrameId) {
+    cancelAnimationFrame(typingEngineState.animationFrameId);
+  }
+  typingEngineState.animationFrameId = requestAnimationFrame(gameLoopTypingShooter);
+}
+
+// 渲染愛心 HUD
+function renderGameHeartsUI() {
+  const container = document.getElementById('game-hearts-display');
+  container.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const heart = document.createElement('span');
+    heart.style.fontSize = '1.1rem';
+    heart.style.transition = 'all 0.2s';
+    if (i < typingEngineState.hearts) {
+      heart.innerText = '❤️';
+    } else {
+      heart.innerText = '🖤';
+      heart.style.opacity = '0.4';
+    }
+    container.appendChild(heart);
+  }
+}
+
+// 更新打字進度條框
+function updateTypingProgressOverlay() {
+  const progressBox = document.getElementById('typing-box-overlay');
+  const typedEl = document.getElementById('typed-text-progress');
+  const untypedEl = document.getElementById('untyped-text-progress');
+  
+  if (typingEngineState.lockedWord) {
+    progressBox.style.borderColor = 'var(--xp-orange)';
+    const text = typingEngineState.lockedWord.word;
+    const typedLen = typingEngineState.lockedWord.typedLength;
+    
+    typedEl.innerText = text.substring(0, typedLen);
+    untypedEl.innerText = text.substring(typedLen);
+  } else {
+    progressBox.style.borderColor = 'var(--gem-blue)';
+    typedEl.innerText = '';
+    untypedEl.innerText = '在鍵盤打字開始挑戰...';
+  }
+}
+
+// 遊戲主循環
+function gameLoopTypingShooter(timestamp) {
+  if (!typingEngineState.active) return;
+  
+  const dt = timestamp - typingEngineState.lastFrameTime;
+  typingEngineState.lastFrameTime = timestamp;
+  
+  updateTypingShooter(dt, timestamp);
+  drawTypingShooter();
+  
+  typingEngineState.animationFrameId = requestAnimationFrame(gameLoopTypingShooter);
+}
+
+// 更新邏輯
+function updateTypingShooter(dt, timestamp) {
+  if (timestamp - typingEngineState.lastSpawnTime > typingEngineState.spawnInterval) {
+    spawnTypingWord();
+  }
+  
+  typingEngineState.clouds.forEach(cloud => {
+    cloud.x += cloud.speed;
+    if (cloud.x > 820) {
+      cloud.x = -60;
+      cloud.y = 30 + Math.random() * 100;
+    }
+  });
+  
+  for (let i = typingEngineState.lasers.length - 1; i >= 0; i--) {
+    const laser = typingEngineState.lasers[i];
+    laser.life -= dt;
+    if (laser.life <= 0) {
+      typingEngineState.lasers.splice(i, 1);
+    }
+  }
+  
+  for (let i = typingEngineState.particles.length - 1; i >= 0; i--) {
+    const p = typingEngineState.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.life -= dt;
+    if (p.life <= 0) {
+      typingEngineState.particles.splice(i, 1);
+    }
+  }
+  
+  const frameRateRatio = dt / 16.67;
+  
+  for (let i = typingEngineState.words.length - 1; i >= 0; i--) {
+    const w = typingEngineState.words[i];
+    w.y += w.speed * frameRateRatio;
+    
+    if (w.y > 440) {
+      typingEngineState.hearts--;
+      renderGameHeartsUI();
+      playIncorrectSound();
+      
+      const wrapper = document.getElementById('game-canvas-container');
+      wrapper.classList.remove('canvas-shake');
+      void wrapper.offsetWidth;
+      wrapper.classList.add('canvas-shake');
+      setTimeout(() => wrapper.classList.remove('canvas-shake'), 400);
+      
+      if (typingEngineState.lockedWord === w) {
+        typingEngineState.lockedWord = null;
+        typingEngineState.typedInput = '';
+        updateTypingProgressOverlay();
+      }
+      
+      typingEngineState.words.splice(i, 1);
+      
+      if (typingEngineState.hearts <= 0) {
+        endTypingGame();
+        return;
+      }
+    }
+  }
+  
+  typingEngineState.boboRotation += (typingEngineState.boboTargetRotation - typingEngineState.boboRotation) * 0.25;
+}
+
+// 繪製畫面
+function drawTypingShooter() {
+  const ctx = typingEngineState.ctx;
+  const canvas = typingEngineState.canvas;
+  if (!ctx || !canvas) return;
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  skyGrad.addColorStop(0, '#b3e5fc');
+  skyGrad.addColorStop(0.7, '#e0f2f1');
+  skyGrad.addColorStop(1, '#a7ffeb');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  typingEngineState.clouds.forEach(cloud => {
+    ctx.beginPath();
+    ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+    ctx.arc(cloud.x + cloud.size * 0.6, cloud.y - cloud.size * 0.2, cloud.size * 0.8, 0, Math.PI * 2);
+    ctx.arc(cloud.x - cloud.size * 0.6, cloud.y - cloud.size * 0.2, cloud.size * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  
+  ctx.fillStyle = '#81c784';
+  ctx.beginPath();
+  ctx.ellipse(400, 520, 500, 90, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = '#4caf50';
+  ctx.beginPath();
+  ctx.ellipse(400, 535, 450, 75, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  typingEngineState.lasers.forEach(laser => {
+    const alpha = laser.life / laser.maxLife;
+    ctx.strokeStyle = `rgba(255, 64, 129, ${alpha})`;
+    ctx.lineWidth = 6 * alpha;
+    ctx.shadowColor = '#ff4081';
+    ctx.shadowBlur = 10;
+    
+    ctx.beginPath();
+    ctx.moveTo(laser.x1, laser.y1);
+    ctx.lineTo(laser.x2, laser.y2);
+    ctx.stroke();
+    
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.lineWidth = 2 * alpha;
+    ctx.beginPath();
+    ctx.moveTo(laser.x1, laser.y1);
+    ctx.lineTo(laser.x2, laser.y2);
+    ctx.stroke();
+    
+    ctx.shadowBlur = 0;
+  });
+  
+  ctx.save();
+  typingEngineState.particles.forEach(p => {
+    const alpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    if (p.isStar) {
+      drawStar(ctx, p.x, p.y, 5, p.size, p.size / 2);
+    } else {
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  });
+  ctx.restore();
+  
+  typingEngineState.words.forEach(w => {
+    const isLocked = (typingEngineState.lockedWord === w);
+    
+    ctx.save();
+    const bubbleGrad = ctx.createRadialGradient(w.x - 10, w.y - 10, 5, w.x, w.y, 50);
+    bubbleGrad.addColorStop(0, '#ffffff');
+    bubbleGrad.addColorStop(0.8, '#e3f2fd');
+    bubbleGrad.addColorStop(1, '#bbdefb');
+    ctx.fillStyle = bubbleGrad;
+    
+    ctx.strokeStyle = isLocked ? '#ff9800' : 'rgba(28, 176, 246, 0.8)';
+    ctx.lineWidth = isLocked ? 4 : 2;
+    
+    if (isLocked) {
+      ctx.shadowColor = '#ff9800';
+      ctx.shadowBlur = 10;
+    }
+    
+    ctx.beginPath();
+    ctx.ellipse(w.x, w.y, w.width / 2, w.height / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    
+    ctx.textAlign = 'center';
+    const fontSize = 20;
+    ctx.font = `800 ${fontSize}px Fredoka, Quicksand, sans-serif`;
+    
+    const text = w.word;
+    const typedLen = w.typedLength;
+    
+    const wordWidth = ctx.measureText(text).width;
+    let currentX = w.x - wordWidth / 2;
+    
+    if (w.emoji) {
+      ctx.font = '16px Fredoka, Quicksand, sans-serif';
+      ctx.fillText(w.emoji, w.x, w.y - 12);
+      ctx.font = `800 ${fontSize}px Fredoka, Quicksand, sans-serif`;
+    }
+    
+    const textYOffset = w.emoji ? 10 : 4;
+    
+    for (let j = 0; j < text.length; j++) {
+      const char = text[j];
+      const charWidth = ctx.measureText(char).width;
+      
+      if (j < typedLen) {
+        ctx.fillStyle = '#ff9800';
+      } else {
+        ctx.fillStyle = '#3c3c3c';
+      }
+      
+      ctx.fillText(char, currentX + charWidth / 2, w.y + textYOffset);
+      currentX += charWidth;
+    }
+    
+    ctx.fillStyle = '#6d4c41';
+    ctx.font = '700 12px Fredoka, Quicksand, sans-serif';
+    ctx.fillText(w.translation, w.x, w.y + textYOffset + 14);
+  });
+  
+  ctx.save();
+  ctx.translate(400, 470);
+  ctx.rotate(typingEngineState.boboRotation);
+  
+  ctx.fillStyle = '#78909c';
+  ctx.strokeStyle = '#37474f';
+  ctx.lineWidth = 3;
+  ctx.fillRect(-12, -45, 24, 25);
+  ctx.strokeRect(-12, -45, 24, 25);
+  
+  ctx.fillStyle = '#ff4081';
+  ctx.beginPath();
+  ctx.arc(0, -45, 8, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = 'var(--primary-green)';
+  ctx.strokeStyle = 'var(--primary-green-dark)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, -10, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.fillStyle = 'white';
+  ctx.beginPath();
+  ctx.arc(-8, -14, 5, 0, Math.PI * 2);
+  ctx.arc(8, -14, 5, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = 'black';
+  ctx.beginPath();
+  ctx.arc(-8, -16, 2.5, 0, Math.PI * 2);
+  ctx.arc(8, -16, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.fillStyle = '#ffb74d';
+  ctx.strokeStyle = '#f57c00';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.lineTo(-5, -6);
+  ctx.lineTo(5, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.restore();
+}
+
+function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+  let rot = Math.PI / 2 * 3;
+  let x = cx;
+  let y = cy;
+  let step = Math.PI / spikes;
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerRadius);
+  for (let i = 0; i < spikes; i++) {
+    x = cx + Math.cos(rot) * outerRadius;
+    y = cy + Math.sin(rot) * outerRadius;
+    ctx.lineTo(x, y);
+    rot += step;
+
+    x = cx + Math.cos(rot) * innerRadius;
+    y = cy + Math.sin(rot) * innerRadius;
+    ctx.lineTo(x, y);
+    rot += step;
+  }
+  ctx.lineTo(cx, cy - outerRadius);
+  ctx.closePath();
+}
+
+// 擊碎單字並發射雷射
+function shootTypingWord(word) {
+  const angle = Math.atan2(word.x - 400, 470 - word.y);
+  typingEngineState.boboTargetRotation = angle;
+  
+  typingEngineState.lasers.push({
+    x1: 400 + Math.sin(angle) * 35,
+    y1: 470 - Math.cos(angle) * 35,
+    x2: word.x,
+    y2: word.y,
+    life: 150,
+    maxLife: 150
+  });
+  
+  playLaserShootSound();
+  
+  const colors = ['#ff4081', '#00e5ff', '#ffea00', '#76ff03', '#e040fb', '#ffffff'];
+  for (let i = 0; i < 18; i++) {
+    const angleP = Math.random() * Math.PI * 2;
+    const speedP = 2 + Math.random() * 5;
+    typingEngineState.particles.push({
+      x: word.x,
+      y: word.y,
+      vx: Math.cos(angleP) * speedP,
+      vy: Math.sin(angleP) * speedP - 1.5,
+      gravity: 0.1,
+      size: 2 + Math.random() * 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 400 + Math.random() * 400,
+      maxLife: 800,
+      isStar: Math.random() > 0.4
+    });
+  }
+  
+  speakEnglish(word.word);
+  
+  typingEngineState.score += 10;
+  document.getElementById('game-score-val').innerText = typingEngineState.score;
+  
+  const newLevel = Math.floor(typingEngineState.score / 100) + 1;
+  if (newLevel > typingEngineState.level) {
+    typingEngineState.level = newLevel;
+    document.getElementById('game-difficulty-val').innerText = `Lv.${typingEngineState.level}`;
+    playLevelUpChime();
+    
+    for (let k = 0; k < 12; k++) {
+      typingEngineState.particles.push({
+        x: 400 + (Math.random() - 0.5) * 200,
+        y: 250 + (Math.random() - 0.5) * 100,
+        vx: (Math.random() - 0.5) * 2,
+        vy: -1 - Math.random() * 2,
+        gravity: -0.02,
+        size: 4 + Math.random() * 4,
+        color: '#ffeb3b',
+        life: 1000 + Math.random() * 500,
+        maxLife: 1500,
+        isStar: true
+      });
+    }
+  }
+}
+
+// 結束打字射擊遊戲
+function endTypingGame() {
+  typingEngineState.active = false;
+  stopBGM();
+  checkMobileKeyboardVisibility();
+  if (typingEngineState.animationFrameId) {
+    cancelAnimationFrame(typingEngineState.animationFrameId);
+  }
+  
+  const finalScore = typingEngineState.score;
+  let earnedXp = Math.floor(finalScore / 2);
+  let earnedGems = Math.floor(finalScore / 10);
+  
+  earnedXp = Math.min(100, earnedXp);
+  earnedGems = Math.min(20, earnedGems);
+  
+  const diff = typingEngineState.difficulty;
+  const currentHigh = typingEngineState.highScore;
+  let isNewRecord = false;
+  if (finalScore > currentHigh) {
+    localStorage.setItem(`happy_island_typing_high_${diff}`, finalScore);
+    typingEngineState.highScore = finalScore;
+    isNewRecord = true;
+  }
+  
+  gameState.xp += earnedXp;
+  gameState.gems += earnedGems;
+  checkDailyStreak();
+  saveGameProgress();
+  
+  document.getElementById('game-play-header').classList.add('hide');
+  document.getElementById('game-canvas-container').classList.add('hide');
+  document.getElementById('game-over-view').classList.remove('hide');
+  
+  document.getElementById('game-final-score').innerText = finalScore;
+  document.getElementById('game-high-score').innerText = typingEngineState.highScore;
+  document.getElementById('game-reward-xp').innerText = `+${earnedXp}`;
+  document.getElementById('game-reward-gems').innerText = `+${earnedGems}`;
+  
+  const msgEl = document.getElementById('game-over-message');
+  if (isNewRecord && finalScore > 0) {
+    msgEl.innerHTML = '🎉 <b>太強了！創下新紀錄！</b>波波為你的打字實力感到驕傲！';
+    setMascotState("game-lobby", "happy");
+  } else {
+    msgEl.innerText = finalScore >= 100 ? '做得好！你是一流的單字防禦戰士！' : '戰鬥結束！多練習幾次，打字速度會越來越快喔！';
+    setMascotState("game-lobby", "sad");
+  }
+  
+  playVictorySound();
+}
+
+// 離開打字遊戲回到 Dashboard
+function quitTypingGameToDashboard() {
+  typingEngineState.active = false;
+  stopBGM();
+  checkMobileKeyboardVisibility();
+  if (typingEngineState.animationFrameId) {
+    cancelAnimationFrame(typingEngineState.animationFrameId);
+  }
+  switchScreen('screen-dashboard');
+}
+
+// 鍵盤事件監聽處理 (打字射擊專用)
+function handleTypingGameKeydown(e) {
+  if (!typingEngineState.active) return;
+  
+  if (e.key.length !== 1) return;
+  
+  const char = e.key.toLowerCase();
+  
+  if (char < 'a' || char > 'z') return;
+  
+  if (!typingEngineState.lockedWord) {
+    let match = null;
+    let maxBaselineY = -999;
+    
+    typingEngineState.words.forEach(w => {
+      if (w.word[0].toLowerCase() === char) {
+        if (w.y > maxBaselineY) {
+          maxBaselineY = w.y;
+          match = w;
+        }
+      }
+    });
+    
+    if (match) {
+      typingEngineState.lockedWord = match;
+      match.typedLength = 1;
+      typingEngineState.typedInput = char;
+      playPopSound();
+      updateTypingProgressOverlay();
+    } else {
+      playIncorrectSound();
+    }
+  } 
+  else {
+    const word = typingEngineState.lockedWord;
+    const nextCharIndex = word.typedLength;
+    const expectedChar = word.word[nextCharIndex].toLowerCase();
+    
+    if (char === expectedChar) {
+      word.typedLength++;
+      typingEngineState.typedInput += char;
+      playPopSound();
+      
+      if (word.typedLength === word.word.length) {
+        shootTypingWord(word);
+        
+        const index = typingEngineState.words.indexOf(word);
+        if (index > -1) {
+          typingEngineState.words.splice(index, 1);
+        }
+        
+        typingEngineState.lockedWord = null;
+        typingEngineState.typedInput = '';
+      }
+      
+      updateTypingProgressOverlay();
+    } else {
+      playIncorrectSound();
+      const progressBox = document.getElementById('typing-box-overlay');
+      progressBox.style.backgroundColor = 'rgba(255, 128, 128, 0.4)';
+      setTimeout(() => {
+        progressBox.style.backgroundColor = 'rgba(255, 255, 255, 0.9)';
+      }, 150);
+    }
+  }
+}
+
+// ==========================================
+// 12.6. 背景音樂合成器 (Synthesized BGM Engine)
+// ==========================================
+let bgmIntervalId = null;
+let bgmSequenceStep = 0;
+const bgmNotes = [
+  261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 440.00, 349.23, // Phrase 1
+  261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 440.00, 392.00, // Phrase 2
+  349.23, 440.00, 523.25, 440.00, 329.63, 392.00, 493.88, 392.00, // Phrase 3
+  293.66, 349.23, 392.00, 293.66, 392.00, 493.88, 587.33, 392.00  // Phrase 4
+];
+
+function startBGM() {
+  if (isMuted) return;
+  stopBGM();
+  bgmSequenceStep = 0;
+  
+  bgmIntervalId = setInterval(() => {
+    if (!typingEngineState.active || isMuted) {
+      stopBGM();
+      return;
+    }
+    const freq = bgmNotes[bgmSequenceStep % bgmNotes.length];
+    playBgmNote(freq);
+    bgmSequenceStep++;
+  }, 350); // 350ms per beat
+}
+
+function stopBGM() {
+  if (bgmIntervalId) {
+    clearInterval(bgmIntervalId);
+    bgmIntervalId = null;
+  }
+}
+
+function playBgmNote(freq) {
+  if (isMuted) return;
+  try {
+    initAudioContext();
+    if (!audioCtx || audioCtx.state === 'suspended') return;
+    
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc.type = 'triangle';
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(volumeLevel * 0.03, now); 
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.33);
+    
+    osc.start(now);
+    osc.stop(now + 0.33);
+  } catch(e) {}
+}
+
+function updateMuteButtonUI() {
+  const muteBtn = document.getElementById('sound-toggle-trigger');
+  if (muteBtn) {
+    muteBtn.innerText = isMuted ? '🔇' : '🔊';
+  }
+}
+
+function checkMobileKeyboardVisibility() {
+  const kbd = document.getElementById('game-mobile-keyboard');
+  if (!kbd) return;
+  
+  const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const isSmallScreen = window.innerWidth <= 800;
+  
+  if (typingEngineState.active && (isTouch || isSmallScreen)) {
+    kbd.classList.remove('hide');
+  } else {
+    kbd.classList.add('hide');
+  }
 }
 
 // ==========================================
@@ -1206,6 +2127,9 @@ document.addEventListener('DOMContentLoaded', () => {
   
   // 2. 渲染主頁地圖
   switchScreen('screen-dashboard');
+  
+  // 初始化靜音按鈕
+  updateMuteButtonUI();
   
   // 3. 事件綁定
   // 關卡細節關閉
@@ -1313,4 +2237,107 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('logo-home').addEventListener('click', () => {
     switchScreen('screen-dashboard');
   });
+
+  // === 打字射擊遊戲事件綁定 ===
+  // 1. 入口 Banner
+  document.getElementById('btn-launch-shooter').addEventListener('click', () => {
+    playPopSound();
+    switchScreen('screen-typing-game');
+    document.getElementById('game-lobby-view').classList.remove('hide');
+    document.getElementById('game-play-header').classList.add('hide');
+    document.getElementById('game-canvas-container').classList.add('hide');
+    document.getElementById('game-over-view').classList.add('hide');
+    setMascotState("game-lobby", "happy");
+  });
+  
+  // 2. 大廳返回
+  document.getElementById('btn-back-to-dashboard').addEventListener('click', () => {
+    playPopSound();
+    switchScreen('screen-dashboard');
+  });
+  
+  // 3. 難度切換
+  const diffButtons = document.querySelectorAll('.difficulty-options .btn-diff');
+  diffButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      playPopSound();
+      diffButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      typingEngineState.difficulty = btn.getAttribute('data-diff');
+    });
+  });
+  
+  // 4. 開始遊戲
+  document.getElementById('btn-start-typing-game').addEventListener('click', () => {
+    playPopSound();
+    const activeDiffBtn = document.querySelector('.difficulty-options .btn-diff.active');
+    const diff = activeDiffBtn ? activeDiffBtn.getAttribute('data-diff') : 'easy';
+    startTypingGame(diff);
+  });
+  
+  // 5. 遊戲中離開
+  document.getElementById('btn-quit-game').addEventListener('click', () => {
+    playPopSound();
+    if (confirm("確定要離開目前的射擊遊戲挑戰嗎？這樣將不會獲得獎勵喔！")) {
+      typingEngineState.active = false;
+      stopBGM();
+      checkMobileKeyboardVisibility();
+      if (typingEngineState.animationFrameId) {
+        cancelAnimationFrame(typingEngineState.animationFrameId);
+      }
+      switchScreen('screen-dashboard');
+    }
+  });
+  
+  // 6. 再玩一次
+  document.getElementById('btn-game-restart').addEventListener('click', () => {
+    playPopSound();
+    startTypingGame(typingEngineState.difficulty);
+  });
+  
+  // 7. 結算返回地圖
+  document.getElementById('btn-game-quit-to-map').addEventListener('click', () => {
+    playPopSound();
+    switchScreen('screen-dashboard');
+  });
+  
+  // 8. 全域鍵盤事件監聽 (打字射擊)
+  window.addEventListener('keydown', (e) => {
+    if (typingEngineState.active) {
+      handleTypingGameKeydown(e);
+    }
+  });
+  
+  // 9. 靜音按鈕點擊事件
+  document.getElementById('sound-toggle-trigger').addEventListener('click', () => {
+    isMuted = !isMuted;
+    localStorage.setItem('happy_island_muted', isMuted);
+    updateMuteButtonUI();
+    
+    if (isMuted) {
+      stopBGM();
+    } else {
+      if (typingEngineState.active) {
+        startBGM();
+      }
+      playPopSound();
+    }
+  });
+  
+  // 10. 手機虛擬鍵盤按鍵事件
+  const keys = document.querySelectorAll('.kbd-key');
+  keys.forEach(keyBtn => {
+    const handleKeyInput = (e) => {
+      e.preventDefault();
+      const keyVal = keyBtn.getAttribute('data-key');
+      if (typingEngineState.active) {
+        handleTypingGameKeydown({ key: keyVal });
+      }
+    };
+    keyBtn.addEventListener('click', handleKeyInput);
+    keyBtn.addEventListener('touchstart', handleKeyInput);
+  });
+  
+  // 11. 監聽視窗縮放以動態切換虛擬鍵盤
+  window.addEventListener('resize', checkMobileKeyboardVisibility);
 });

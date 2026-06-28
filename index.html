@@ -43,6 +43,9 @@
         </div>
       </div>
       
+      <!-- Sound toggle button -->
+      <button class="sound-toggle-btn" id="sound-toggle-trigger" aria-label="切換靜音">🔊</button>
+      
       <!-- Settings gear -->
       <button class="settings-btn" id="settings-trigger" aria-label="打開設定">⚙️</button>
     </div>
@@ -74,6 +77,16 @@
           <p id="mascot-msg-home">哈囉！我是英語小精靈「波波」，今天想挑戰哪一個英語主題呢？點擊關卡開始吧！</p>
         </div>
       </div>
+    </div>
+
+    <!-- Typing Shooter Game Launcher Banner -->
+    <div class="game-launcher-banner card-cartoon">
+      <div class="launcher-badge">🚀 迷你遊戲</div>
+      <div class="launcher-content">
+        <h3 class="launcher-title">英語單字打字射擊戰</h3>
+        <p class="launcher-desc">邊打字邊擊落落下的單字！挑戰你的打字速度與常用單字記憶力！</p>
+      </div>
+      <button class="btn-launch-game" id="btn-launch-shooter">開始挑戰 ➔</button>
     </div>
 
     <!-- The Learning Map Path -->
@@ -266,6 +279,169 @@
 
       <!-- Action Button -->
       <button class="btn-rewards-done" id="btn-rewards-done">回到學習地圖</button>
+    </div>
+  </div>
+
+  <!-- Screen 5: Typing Shooter Game -->
+  <div class="app-screen" id="screen-typing-game">
+    <!-- Game Header (only visible during game play) -->
+    <div class="game-header hide" id="game-play-header">
+      <button class="btn-quit-game" id="btn-quit-game" aria-label="離開遊戲">&times;</button>
+      
+      <!-- Score & Level Info -->
+      <div class="game-stats-hud">
+        <div class="hud-item score">
+          <span class="hud-icon">🏆</span>
+          <span class="hud-label">分數:</span>
+          <span class="hud-val" id="game-score-val">0</span>
+        </div>
+        <div class="hud-item speed-level">
+          <span class="hud-icon">⚡</span>
+          <span class="hud-label">難度:</span>
+          <span class="hud-val" id="game-difficulty-val">Lv.1</span>
+        </div>
+      </div>
+      
+      <!-- Hearts Display -->
+      <div class="hearts-container" id="game-hearts-display">
+        <!-- Hearts will be generated dynamically -->
+      </div>
+    </div>
+
+    <!-- Game Lobby / Intro Area -->
+    <div class="game-lobby card-cartoon" id="game-lobby-view">
+      <div class="lobby-mascot">
+        <div class="mascot large animate-victory" id="mascot-game-lobby">
+          <div class="mascot-body">
+            <div class="mascot-eyes">
+              <div class="mascot-eye left"><div class="pupil"></div></div>
+              <div class="mascot-eye right"><div class="pupil"></div></div>
+            </div>
+            <div class="mascot-beak"></div>
+            <div class="mascot-wings">
+              <div class="mascot-wing left"></div>
+              <div class="mascot-wing right"></div>
+            </div>
+          </div>
+          <div class="mascot-feet">
+            <div class="mascot-foot left"></div>
+            <div class="mascot-foot right"></div>
+          </div>
+        </div>
+      </div>
+      
+      <h2 class="lobby-title">🚀 單字雷射射擊戰</h2>
+      <p class="lobby-description">
+        落字小精靈正在侵襲我們的英語島！<br>
+        請輸入畫面上掉落的英文單字，砲台就會發射強大的雷射光束擊碎氣泡！<br>
+        <b>規則：</b>沒打完的字掉到最下面會扣除 1 顆愛心，扣滿 10 個字就 Game Over 囉！
+      </p>
+
+      <div class="lobby-difficulty-selector">
+        <span class="selector-label">🎯 初始難度選擇：</span>
+        <div class="difficulty-options">
+          <button class="btn-diff active" data-diff="easy" id="btn-diff-easy">
+            <strong>新手 (Easy)</strong>
+            <span>2-3 字母單字</span>
+          </button>
+          <button class="btn-diff" data-diff="normal" id="btn-diff-normal">
+            <strong>中階 (Medium)</strong>
+            <span>3-4 字母單字</span>
+          </button>
+          <button class="btn-diff" data-diff="hard" id="btn-diff-hard">
+            <strong>挑戰 (Hard)</strong>
+            <span>5+ 字母單字</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button class="btn-start-game" id="btn-start-typing-game">開始戰鬥！</button>
+        <button class="btn-lobby-back" id="btn-back-to-dashboard">返回地圖</button>
+      </div>
+    </div>
+
+    <!-- Active Game Canvas Container -->
+    <div class="game-canvas-wrapper hide" id="game-canvas-container">
+      <canvas id="typing-game-canvas" width="800" height="500"></canvas>
+      
+      <!-- Typing visual indicator overlay -->
+      <div class="current-typing-box" id="typing-box-overlay">
+        <span class="typed-text" id="typed-text-progress"></span>
+        <span class="untyped-text" id="untyped-text-progress">在鍵盤打字開始挑戰...</span>
+      </div>
+    </div>
+
+    <!-- Mobile Virtual Keyboard (Visible on mobile/touch devices) -->
+    <div class="mobile-keyboard hide" id="game-mobile-keyboard">
+      <div class="kbd-row">
+        <button class="kbd-key" data-key="q">Q</button>
+        <button class="kbd-key" data-key="w">W</button>
+        <button class="kbd-key" data-key="e">E</button>
+        <button class="kbd-key" data-key="r">R</button>
+        <button class="kbd-key" data-key="t">T</button>
+        <button class="kbd-key" data-key="y">Y</button>
+        <button class="kbd-key" data-key="u">U</button>
+        <button class="kbd-key" data-key="i">I</button>
+        <button class="kbd-key" data-key="o">O</button>
+        <button class="kbd-key" data-key="p">P</button>
+      </div>
+      <div class="kbd-row">
+        <button class="kbd-key" data-key="a">A</button>
+        <button class="kbd-key" data-key="s">S</button>
+        <button class="kbd-key" data-key="d">D</button>
+        <button class="kbd-key" data-key="f">F</button>
+        <button class="kbd-key" data-key="g">G</button>
+        <button class="kbd-key" data-key="h">H</button>
+        <button class="kbd-key" data-key="j">J</button>
+        <button class="kbd-key" data-key="k">K</button>
+        <button class="kbd-key" data-key="l">L</button>
+      </div>
+      <div class="kbd-row">
+        <button class="kbd-key" data-key="z">Z</button>
+        <button class="kbd-key" data-key="x">X</button>
+        <button class="kbd-key" data-key="c">C</button>
+        <button class="kbd-key" data-key="v">V</button>
+        <button class="kbd-key" data-key="b">B</button>
+        <button class="kbd-key" data-key="n">N</button>
+        <button class="kbd-key" data-key="m">M</button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="game-over-panel card-cartoon hide" id="game-over-view">
+      <div class="game-over-icon">👾</div>
+      <h2 class="game-over-title">Game Over! 戰鬥結束</h2>
+      <p class="game-over-desc" id="game-over-message">做得好！你成功保衛了島嶼！</p>
+      
+      <div class="game-over-stats">
+        <div class="stat-card">
+          <span class="stat-card-title">🏆 本局得分</span>
+          <span class="stat-card-val" id="game-final-score">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card-title">🥇 歷史最高</span>
+          <span class="stat-card-val" id="game-high-score">0</span>
+        </div>
+      </div>
+      
+      <div class="reward-items-container">
+        <div class="reward-item-card card-xp">
+          <div class="reward-card-icon">⚡</div>
+          <div class="reward-card-val" id="game-reward-xp">+0</div>
+          <div class="reward-card-label">經驗值 XP</div>
+        </div>
+        <div class="reward-item-card card-gems">
+          <div class="reward-card-icon">💎</div>
+          <div class="reward-card-val" id="game-reward-gems">+0</div>
+          <div class="reward-card-label">獲得鑽石</div>
+        </div>
+      </div>
+      
+      <div class="game-over-actions">
+        <button class="btn-rewards-done" id="btn-game-restart">再試一次</button>
+        <button class="btn-lobby-back" id="btn-game-quit-to-map" style="padding: 14px 30px;">回到學習地圖</button>
+      </div>
     </div>
   </div>
 
